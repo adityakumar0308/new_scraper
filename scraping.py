@@ -84,16 +84,29 @@ def scrape_capterra_reviews():
     
     with sync_playwright() as p:
         # Launch browser with stealth options
-        browser = p.chromium.launch(headless=False)  # Set to True for production
+        browser = p.chromium.launch(
+            headless=False,  # Set to True for production
+            args=['--start-maximized', '--disable-blink-features=AutomationControlled']
+        )
         context = browser.new_context(
             viewport={"width": 1920, "height": 1080},
             user_agent="Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
         )
         page = context.new_page()
         
+        # Set longer default timeout for page operations
+        page.set_default_timeout(60000)
+        
         print("Navigating to Capterra...")
-        page.goto(CAPTERRA_URL, wait_until="networkidle")
-        time.sleep(3)  # Initial wait
+        try:
+            # Try with load event (waits for all resources)
+            page.goto(CAPTERRA_URL, wait_until="load", timeout=90000)
+            print("Page loaded successfully")
+            time.sleep(5)  # Wait for any dynamic content
+        except Exception as e:
+            print(f"Warning: Page navigation timeout: {e}")
+            print("Attempting to continue anyway...")
+            time.sleep(10)
         
         # Click on filter and select "Most Recent"
         try:
